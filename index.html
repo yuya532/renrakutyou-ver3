@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digital Contact Book Pro v25 (High-End UI)</title>
+    
+    <!-- Google Fonts: Chakra Petch (For Clock), Inter (UI), Noto Sans JP (Japanese) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           1. Design Tokens & Reset
+           ========================================= */
+        :root {
+            /* --- Standard Mode (Vivid / High Contrast) --- */
+            --bg-body: #0f172a;       /* Slate 900 */
+            --bg-gradient-start: #1e293b;
+            --bg-gradient-end: #020617;
+            --bg-header: rgba(15, 17, 42, 0.85);
+            --bg-surface: rgba(30, 41, 59, 0.7);
+            --bg-surface-hover: rgba(51, 65, 85, 0.8);
+            --bg-input: rgba(2, 6, 23, 0.6);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
+            
+            --accent-primary: #38bdf8; /* Sky 400 */
+            --accent-dim: #0ea5e9;     /* Sky 500 */
+            --accent-glow: rgba(56, 189, 248, 0.5);
+            
+            --ticker-white: #ffffff;
+            --ticker-yellow: #fde047;
+            --ticker-blue: #38bdf8;
+            --ticker-red: #ff5252;
+            
+            --line: rgba(148, 163, 184, 0.2);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            
+            /* Fonts */
+            --font-main: "Inter", system-ui, -apple-system, sans-serif;
+            --font-jp: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+            --font-clock: "Chakra Petch", sans-serif;
+            
+            /* Radii & Shadows */
+            --radius-sm: 6px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            
+            /* Configurable Scales (Default) */
+            --scale-sched: 1.0;
+            --scale-hw: 1.0;
+            --scale-memo: 1.0;
+
+            /* Responsive Base Font Size */
+            font-size: clamp(14px, 1.2vw, 18px);
+        }
+
+        /* --- Gentle Mode (E-Blackboard Optimized) --- */
+        body.mode-gentle {
+            --bg-body: #2f3634;       
+            --bg-gradient-start: #2f3634;
+            --bg-gradient-end: #252b29;
+            --bg-header: #252b29;
+            --bg-surface: rgba(60, 65, 63, 0.6);
+            --bg-surface-hover: rgba(80, 85, 83, 0.8);
+            --bg-input: rgba(0, 0, 0, 0.2);
+            
+            --text-primary: #e6e6d8; 
+            --text-secondary: #b0b0a8;
+            --text-muted: #787870;
+            
+            --accent-primary: #a5d6a7;
+            --accent-dim: #81c784;
+            --accent-glow: rgba(165, 214, 167, 0.0);
+            
+            --ticker-white: #e6e6d8;
+            --ticker-yellow: #fff59d;
+            --ticker-blue: #90caf9;
+            --ticker-red: #ef9a9a;
+            
+            --line: rgba(255, 255, 255, 0.15);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            background-image: radial-gradient(circle at 50% 0%, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            color: var(--text-primary);
+            height: 100vh; width: 100vw; overflow: hidden;
+            display: flex; flex-direction: column;
+            line-height: 1.5;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        @media (max-width: 768px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; }
+        }
+
+        .jp-text { font-family: var(--font-jp); }
+        button, input, select, textarea { font-family: inherit; }
+        button { cursor: pointer; user-select: none; }
+        
+        svg {
+            display: block; width: 1.25rem; height: 1.25rem;
+            fill: none; stroke: currentColor; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        /* =========================================
+           2. Header Area
+           ========================================= */
+        header {
+            display: grid; 
+            grid-template-columns: minmax(240px, auto) 1fr auto;
+            align-items: center;
+            height: 100px;
+            border-bottom: 1px solid var(--line);
+            background-color: var(--bg-header);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            flex-shrink: 0; z-index: 100;
+            transition: background-color 0.5s ease;
+            padding: 0 1.5rem;
+            gap: 1.5rem;
+        }
+
+        /* --- CLOCK --- */
+        .clock-area {
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px; padding: 0.2rem 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            backdrop-filter: blur(4px);
+            transition: all 0.5s ease;
+        }
+        body.mode-gentle .clock-area {
+            background: rgba(0, 0, 0, 0.2); border-color: rgba(255, 255, 255, 0.05); box-shadow: none;
+        }
+
+        #clock {
+            font-family: var(--font-clock); font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            line-height: 1; color: var(--text-primary);
+            white-space: nowrap; letter-spacing: 0.02em;
+            text-shadow: 0 0 20px var(--accent-glow), 0 2px 5px rgba(0,0,0,0.5);
+            transition: text-shadow 0.5s ease, color 0.5s ease;
+        }
+        body.mode-gentle #clock { text-shadow: none; color: var(--text-primary); font-weight: 600; }
+
+        /* Ticker */
+        .ticker-container {
+            position: relative; height: 60px; 
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 30px; margin: 0 1rem; overflow: hidden;
+            border: 1px solid var(--line);
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+            display: flex; align-items: center;
+        }
+        body.mode-gentle .ticker-container { background: rgba(0,0,0,0.2); box-shadow: none; }
+
+        .ticker-text {
+            display: inline-block; padding-left: 100%; color: var(--ticker-white);
+            font-family: var(--font-jp); font-size: 2.5rem; font-weight: 700;
+            white-space: nowrap; will-change: transform;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5); line-height: 60px;
+        }
+        body.mode-gentle .ticker-text { text-shadow: none; }
+        
+        .scrolling { animation: marquee linear infinite; }
+        @keyframes marquee { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+
+        /* Controls */
+        .header-controls { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
+        
+        .layout-switcher {
+            display: flex; background: rgba(255,255,255,0.05); 
+            border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 4px;
+        }
+        .layout-btn {
+            background: transparent; border: none; color: var(--text-muted);
+            width: 2.5rem; height: 2.5rem; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .layout-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.1); }
+        .layout-btn.active { 
+            background: var(--bg-surface-hover); color: var(--accent-primary); 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            border: 1px solid rgba(125, 211, 252, 0.2);
+        }
+        body.mode-gentle .layout-btn.active { border-color: transparent; box-shadow: none; background: rgba(255,255,255,0.1); }
+
+        .icon-btn {
+            background: transparent; border: 1px solid var(--line); color: var(--text-secondary);
+            width: 2.75rem; height: 2.75rem; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s ease; flex-shrink: 0;
+        }
+        .icon-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); background: rgba(56,189,248,0.1); }
+        #settings-btn:hover { transform: rotate(90deg); }
+        #gentle-btn.active-mode { background: var(--accent-primary); color: #1a1a1a; border-color: var(--accent-primary); }
+
+        @media (max-width: 860px) {
+            header { padding: 0.8rem 1rem; gap: 0.5rem; height: auto; flex-wrap: wrap; justify-content: space-between; }
+            .clock-area { order: 1; flex-grow: 1; padding: 0.5rem 1rem; }
+            .header-controls { order: 2; width: auto; }
+            .ticker-container { order: 3; width: 100%; margin: 0.5rem 0 0 0; height: 50px; }
+            .ticker-text { font-size: 2rem; line-height: 50px; }
+        }
+
+        /* =========================================
+           3. Main Content
+           ========================================= */
+        main {
+            flex-grow: 1; display: grid; grid-template-columns: 1fr 1fr;
+            gap: 1px; background-color: var(--line);
+            height: calc(100vh - 100px); overflow: hidden;
+        }
+        @media (max-width: 768px) {
+            main {
+                display: flex; flex-direction: column; height: auto;
+                min-height: calc(100vh - 140px); overflow: visible;
+                gap: 1rem; background-color: transparent; padding-bottom: 2rem;
+            }
+        }
+
+        .panel {
+            background-color: var(--bg-body); 
+            background-image: linear-gradient(to bottom, rgba(30,41,59,0.2), rgba(2,6,23,0.4));
+            display: flex; flex-direction: column;
+            padding: 1rem 1.5rem; height: 100%; min-width: 0; position: relative;
+            transition: background 0.5s ease;
+        }
+        body.mode-gentle .panel { background-image: none; }
+        
+        .view-content { display: none; height: 100%; flex-direction: column; }
+        .view-content.active { display: flex; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .panel-header {
+            margin-bottom: 0.8rem; border-bottom: 1px solid var(--line);
+            padding-bottom: 0.5rem; flex-shrink: 0; display: flex;
+            justify-content: space-between; align-items: flex-end;
+        }
+        .label-en {
+            font-size: 0.75rem; color: var(--accent-primary); font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.15em; display: block; margin-bottom: 2px;
+        }
+        .date-display {
+            font-family: var(--font-jp); font-size: 1.8rem; font-weight: 800;
+            letter-spacing: -0.02em; line-height: 1; color: var(--text-primary);
+        }
+
+        .content-grid {
+            display: grid; grid-template-columns: 240px 1fr; gap: 1.5rem;
+            flex-grow: 1; overflow: hidden; height: 100%;
+        }
+        @media (max-width: 480px) {
+            .content-grid { grid-template-columns: 1fr; grid-template-rows: auto auto; overflow: visible; height: auto; }
+        }
+
+        .schedule-column { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; }
+        
+        .period-row {
+            display: flex; align-items: center; flex-grow: 1;
+            background-color: var(--bg-surface); 
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: var(--radius-sm); padding: 0 0.8rem;
+            min-height: 0; overflow: hidden;
+            transition: transform 0.2s ease, background 0.2s;
+        }
+        .period-row:hover { background-color: var(--bg-surface-hover); transform: translateX(2px); }
+
+        .period-num {
+            font-size: 1rem; color: var(--bg-body); background: var(--text-secondary);
+            width: 1.6rem; height: 1.6rem; line-height: 1.6rem; border-radius: 50%;
+            font-weight: 800; text-align: center; margin-right: 0.8rem; flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        body.mode-gentle .period-num { background: var(--text-muted); color: #fff; box-shadow: none; }
+
+        .period-subject {
+            font-family: var(--font-jp); 
+            font-size: calc(4rem * var(--scale-sched)); 
+            font-weight: 800;
+            flex-grow: 1; text-align: center; color: var(--text-primary);
+            line-height: 1; padding-bottom: 4px; white-space: nowrap;
+        }
+
+        .dismissal-box {
+            margin-top: 0.8rem; 
+            background: linear-gradient(135deg, rgba(30, 41, 59, 1), rgba(15, 23, 42, 1));
+            border: 2px solid var(--line);
+            border-radius: var(--radius-md);
+            padding: 0.8rem 0.5rem;
+            text-align: center; flex-shrink: 0; position: relative;
+        }
+        body.mode-gentle .dismissal-box { background: rgba(0,0,0,0.2); border: 2px solid var(--line); box-shadow: none; }
+        
+        .dismissal-label { 
+            font-size: 0.8rem; color: var(--text-muted); font-weight: 700; 
+            display: block; letter-spacing: 0.1em; margin-bottom: 4px; display: inline-block;
+        }
+        .dismissal-value { 
+            font-size: 2.8rem; font-weight: 700; 
+            line-height: 1; font-family: var(--font-main); display: block;
+        }
+        #dismissal-today { color: var(--text-primary); text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        #dismissal-next  { color: var(--text-secondary); }
+        body.mode-gentle #dismissal-today, body.mode-gentle #dismissal-next { color: var(--text-primary); text-shadow: none; }
+
+        .notes-column { display: flex; flex-direction: column; gap: 1rem; overflow: hidden; height: 100%; }
+        .note-section {
+            background-color: var(--bg-surface); border-radius: var(--radius-md);
+            padding: 1rem; flex-grow: 1; display: flex; flex-direction: column;
+            overflow: hidden; border: 1px solid var(--line);
+        }
+        .note-header {
+            font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 0.1em; margin-bottom: 0.5rem; border-bottom: 1px dashed var(--line);
+            padding-bottom: 0.3rem; flex-shrink: 0; font-weight: 800;
+        }
+        .note-list {
+            list-style: none; font-family: var(--font-jp); line-height: 1.3;
+            overflow-y: auto; flex-grow: 1; padding-right: 4px;
+        }
+        .note-list li { margin-bottom: 0.6rem; display: flex; align-items: baseline; width: 100%; }
+        .note-list li::before {
+            content: ""; display: inline-block; width: 6px; height: 6px; 
+            background: var(--accent-primary); border-radius: 2px;
+            margin-right: 0.8rem; flex-shrink: 0; transform: translateY(-3px);
+        }
+        .hw-text {
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            width: 100%; color: var(--text-primary); font-weight: 700;
+        }
+        .hw-size-l { font-size: calc(3.2rem * var(--scale-hw)); line-height: 1.1; } 
+        .hw-size-m { font-size: calc(2.6rem * var(--scale-hw)); line-height: 1.1; }
+        .hw-size-s { font-size: calc(2.0rem * var(--scale-hw)); line-height: 1.1; }
+        
+        #memo-today, #memo-next {
+            white-space: pre-wrap; overflow-y: auto; flex-grow: 1;
+            font-size: calc(3.2rem * var(--scale-memo)); line-height: 1.25; color: var(--text-primary); font-weight: 700;
+        }
+
+        /* =========================================
+           4. Free Board & Canvas
+           ========================================= */
+        #view-free-board {
+            background: radial-gradient(circle at 50% 50%, #1e293b 0%, #020617 100%);
+            border-radius: var(--radius-md); border: 1px solid var(--line);
+            overflow: hidden; position: relative;
+        }
+        body.mode-gentle #view-free-board { background: #262626; }
+
+        .fb-toolbar {
+            display: flex; gap: 12px; padding: 10px 16px; 
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--line); align-items: center; flex-shrink: 0;
+            z-index: 10; backdrop-filter: blur(8px); flex-wrap: wrap; 
+        }
+        .mode-switch {
+            display: flex; background: var(--bg-input); 
+            border-radius: 8px; padding: 3px; border: 1px solid var(--line);
+        }
+        .mode-btn {
+            padding: 6px 14px; font-size: 0.9rem; border: none; background: transparent; 
+            color: var(--text-muted); cursor: pointer; border-radius: 6px; font-weight: bold;
+            display: flex; gap: 8px; align-items: center; transition: all 0.2s;
+        }
+        .mode-btn:hover { color: var(--text-primary); }
+        .mode-btn.active { background: var(--accent-primary); color: #000; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+
+        .sep { width: 1px; height: 24px; background: var(--line); margin: 0 8px; }
+
+        .fb-tool-group { display: flex; gap: 8px; align-items: center; opacity: 0.4; pointer-events: none; transition: opacity 0.3s; }
+        .fb-tool-group.active { opacity: 1; pointer-events: auto; }
+
+        .fb-btn {
+            background: transparent; border: 1px solid var(--line); color: var(--text-secondary);
+            width: 38px; height: 38px; border-radius: 6px; 
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+        }
+        .fb-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .fb-btn.active-tool { 
+            background: var(--accent-primary); color: #000; 
+            border-color: var(--accent-primary); box-shadow: 0 0 10px var(--accent-glow); 
+        }
+
+        .fb-color-btn {
+            width: 26px; height: 26px; border-radius: 50%; cursor: pointer; 
+            border: 2px solid transparent; position: relative; transition: transform 0.2s;
+        }
+        .fb-color-btn:hover { transform: scale(1.1); }
+        .fb-color-btn::after { 
+            content:''; display:block; position:absolute; top:-4px; left:-4px; right:-4px; bottom:-4px; 
+            border-radius:50%; border:2px solid transparent; transition:border-color 0.2s; 
+        }
+        .fb-color-btn.selected::after { border-color: var(--text-primary); }
+
+        .pen-size-slider { width: 100px; accent-color: var(--accent-primary); height: 4px; cursor: pointer; margin-left: 8px; }
+
+        .fb-container { flex-grow: 1; position: relative; overflow: hidden; background-color: transparent; cursor: text; }
+        .fb-container.pen-mode { cursor: crosshair; }
+
+        .fb-editor {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 1.5rem; overflow-y: auto; outline: none;
+            color: #fff; font-size: 2rem; line-height: 1.5; font-family: var(--font-jp);
+            z-index: 5; pointer-events: auto;
+        }
+        body.mode-gentle .fb-editor { color: var(--text-primary); }
+        .fb-canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 6; pointer-events: none;
+        }
+        .fb-editor img {
+            max-width: 100%; height: auto; border-radius: 8px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5); margin: 10px 0; display: block;
+        }
+        .fb-editor:empty::before {
+            content: "ここに自由に文字入力や写真の貼り付け(Ctrl+V)ができます...";
+            color: rgba(255,255,255,0.2); font-style: italic; font-size: 1.5rem;
+        }
+
+        /* =========================================
+           5. Timeline Logic
+           ========================================= */
+        #view-timeline {
+            background-color: var(--bg-body);
+            background-image: linear-gradient(to bottom, #111827, #020617);
+            border-radius: var(--radius-md); border: 1px solid var(--line);
+            overflow: hidden; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+            padding: 2rem; position: relative;
+        }
+        body.mode-gentle #view-timeline { background-image: none; background-color: var(--bg-body); }
+        #view-timeline.active { display: flex; }
+
+        .tl-container {
+            width: 80%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center; position: relative;
+        }
+        .tl-message {
+            margin-bottom: 2rem; font-size: 1.2rem;
+            color: var(--text-secondary); font-family: var(--font-jp);
+            letter-spacing: 0.1em; text-transform: uppercase;
+        }
+        .tl-progress-track {
+            width: 100%; height: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px; position: relative; overflow: hidden;
+        }
+        .tl-progress-fill {
+            height: 100%; width: 0%;
+            background: var(--accent-primary);
+            border-radius: 8px; transition: width 1s linear;
+            box-shadow: 0 0 20px var(--accent-glow); opacity: 0.8;
+        }
+        body.mode-gentle .tl-progress-fill { background: var(--accent-primary); box-shadow: none; opacity: 1; }
+        .tl-labels {
+            width: 100%; display: flex; justify-content: space-between;
+            margin-top: 1rem; color: var(--text-muted);
+            font-size: 1.5rem; font-family: var(--font-main); font-weight: 700;
+        }
+        .tl-start-time, .tl-end-time { opacity: 0.8; font-variant-numeric: tabular-nums; }
+        
+        /* =========================================
+           6. Modal & Forms
+           ========================================= */
+        #modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(5px);
+            z-index: 1000; opacity: 0; animation: fadeIn 0.2s forwards;
+        }
+        #settings-modal {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 1000px; max-width: 95vw; height: 90vh; 
+            background: var(--bg-body);
+            border: 1px solid var(--line); border-radius: var(--radius-md);
+            display: flex; flex-direction: column; color: var(--text-primary);
+            overflow: hidden; font-size: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        @media (max-width: 768px) {
+            #settings-modal { height: 95vh; top: 2.5vh; transform: translateX(-50%); }
+            .editor-grid { grid-template-columns: 1fr; overflow-y: auto; }
+            .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .tab-btn { white-space: nowrap; padding: 1rem; flex: 0 0 auto; }
+        }
+
+        .modal-header {
+            padding: 1rem 1.5rem; background: var(--bg-surface);
+            border-bottom: 1px solid var(--line); display: flex;
+            justify-content: space-between; align-items: center; flex-shrink: 0;
+        }
+        .modal-title { font-size: 1.2rem; font-weight: 700; color: var(--accent-primary); letter-spacing: 0.05em; }
+        .close-btn { 
+            background: none; border: none; color: var(--text-muted); 
+            width: 40px; height: 40px; cursor: pointer; transition: color 0.2s; 
+            display: flex; align-items: center; justify-content: center;
+        }
+        .close-btn:hover { color: var(--text-primary); }
+
+        .tabs { display: flex; background: var(--bg-body); flex-shrink: 0; border-bottom: 1px solid var(--line); }
+        .tab-btn {
+            flex: 1; padding: 1rem; background: transparent; border: none;
+            border-bottom: 3px solid transparent; color: var(--text-secondary);
+            cursor: pointer; font-weight: 600; font-size: 0.95rem; transition: all 0.2s;
+        }
+        .tab-btn:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+        .tab-btn.active { color: var(--accent-primary); border-bottom-color: var(--accent-primary); background: rgba(56,189,248,0.05); }
+        .tab-content { padding: 1.5rem; overflow-y: auto; flex-grow: 1; display: none; background: var(--bg-body); }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+
+        .editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; height: 100%; }
+        .editor-col { display: flex; flex-direction: column; gap: 1rem; }
+        .form-label { color: var(--text-secondary); font-size: 0.85rem; font-weight: 700; display: block; margin-bottom: 6px; }
+        
+        .form-row { 
+            display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.5rem;
+            background: var(--bg-surface); padding: 0.5rem; border-radius: var(--radius-sm);
+            border: 1px solid transparent; transition: border-color 0.2s;
+        }
+        .form-row:focus-within { border-color: var(--accent-primary); }
+
+        input, select, textarea {
+            background: var(--bg-input); border: 1px solid var(--line); color: var(--text-primary);
+            padding: 0.6rem; border-radius: var(--radius-sm); font-size: 1rem; 
+            font-family: var(--font-jp); width: 100%; transition: all 0.2s;
+        }
+        input:focus, select:focus, textarea:focus { 
+            border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); 
+        }
+        
+        .subject-select { flex-grow: 1; border: none; background: transparent; cursor: pointer; padding: 0.2rem; }
+        .subject-input-custom { flex-grow: 1; display: none; margin-left: 0.5rem; }
+        .homework-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+        .hw-select { width: 140px; }
+        .hw-page { width: 80px; text-align: center;}
+        .hw-custom { flex-grow: 1; display: none; }
+
+        .btn-primary {
+            background: var(--accent-primary); color: #0f172a; border: none; 
+            padding: 0.8rem; font-weight: 700; border-radius: 6px; 
+            cursor: pointer; width: 100%; text-align: center; font-size: 1rem;
+            transition: filter 0.2s;
+        }
+        .btn-primary:hover { filter: brightness(1.1); }
+        .btn-unsaved { background-color: var(--warning) !important; color: #000 !important; animation: pulse 2s infinite; }
+        .btn-success { background-color: var(--success) !important; color: #fff !important; }
+        
+        .btn-update { background-color: var(--success) !important; color: #fff !important; } /* New: Update button style */
+        .btn-cancel { background-color: var(--text-muted) !important; color: #fff !important; } /* New: Cancel button style */
+
+        .btn-sm { padding: 4px 10px; font-size: 0.8rem; background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid var(--danger); border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+        .btn-sm:hover { background: var(--danger); color: #fff; }
+        
+        .btn-edit-sm { /* New: Edit button style */
+             padding: 4px 10px; font-size: 0.8rem; 
+             background: rgba(56,189,248,0.1); color: var(--accent-primary); 
+             border: 1px solid var(--accent-primary); border-radius: 4px; 
+             cursor: pointer; transition: all 0.2s; 
+        }
+        .btn-edit-sm:hover { background: var(--accent-primary); color: #000; }
+
+        .btn-add { 
+            background: transparent; border: 1px dashed var(--line); color: var(--text-muted); 
+            width: 100%; padding: 0.8rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; 
+        }
+        .btn-add:hover { border-color: var(--accent-primary); color: var(--accent-primary); background: rgba(56,189,248,0.05); }
+        .edit-link { background: none; border: none; color: var(--accent-primary); cursor: pointer; font-size: 0.85rem; text-decoration: underline; margin-left: auto; }
+
+        .radio-group { display: inline-flex; gap: 4px; background: var(--bg-surface); padding: 4px; border-radius: 8px; border: 1px solid var(--line); }
+        .radio-label { padding: 0.4rem 1rem; border-radius: 6px; cursor: pointer; color: var(--text-secondary); transition: all 0.2s; font-size: 0.9rem; }
+        .radio-label:hover { color: var(--text-primary); }
+        .radio-label:has(input:checked) { background: var(--accent-primary); color: #000; font-weight: bold; }
+        .radio-label input { display: none; }
+
+        .list-editor-overlay {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: var(--bg-body); z-index: 20; padding: 2rem;
+            display: none; flex-direction: column;
+        }
+        #list-editor-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+        .list-editor-row { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); background: var(--bg-surface); padding: 10px; border-radius: 6px; }
+
+        #toast {
+            visibility: hidden; min-width: 300px; margin-left: -150px; 
+            background-color: var(--success); color: #fff; text-align: center; 
+            border-radius: 50px; padding: 12px 24px; position: fixed; z-index: 2000;
+            left: 50%; bottom: 80px; font-size: 1rem; font-weight: bold;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); opacity: 0; transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            transform: translateY(20px);
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 100px; transform: translateY(0); }
+        #toast.error { background-color: var(--danger); }
+
+        .scheduled-msg-item {
+            background: var(--bg-body); border: 1px solid var(--line);
+            border-radius: 6px; padding: 10px; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 10px;
+            transition: background 0.2s;
+        }
+        .scheduled-msg-item.editing { /* New style for editing item */
+            border-color: var(--accent-primary);
+            background: rgba(56,189,248,0.1);
+        }
+
+        .time-badge {
+            background: var(--accent-primary); color: #000; font-weight: bold;
+            padding: 2px 8px; border-radius: 4px; font-size: 0.9rem;
+        }
+        .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid #fff; box-shadow: 0 0 5px rgba(255,255,255,0.5); }
+        .set-item {
+            padding: 10px; cursor: pointer; border-radius: 6px; margin-bottom: 5px;
+            border: 1px solid transparent; background: var(--bg-surface);
+            transition: all 0.2s;
+        }
+        .set-item:hover { background: var(--bg-surface-hover); }
+        .set-item.selected { border-color: var(--accent-primary); background: rgba(56,189,248,0.1); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <!-- CLOCK AREA -->
+        <div class="clock-area">
+            <div id="clock">12:00</div>
+        </div>
+
+        <!-- TICKER -->
+        <div class="ticker-container" id="ticker-container">
+            <div class="ticker-text" id="ticker-display"></div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="header-controls">
+            <div class="layout-switcher">
+                <button class="layout-btn active" id="layout-dual" title="2画面モード" onclick="switchLayout('dual')" aria-label="Switch to Dual View">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+                </button>
+                <button class="layout-btn" id="layout-free" title="フリーボードモード" onclick="switchLayout('free')" aria-label="Switch to Free Board">
+                    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </button>
+                <button class="layout-btn" id="layout-timeline" title="タイムラインモード" onclick="switchLayout('timeline')" aria-label="Switch to Timeline">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </button>
+            </div>
+
+            <button id="gentle-btn" class="icon-btn" title="低コントラストモード" onclick="toggleGentleMode()" aria-label="Toggle Low Contrast Mode">
+                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+
+            <button id="settings-btn" class="icon-btn" title="設定" aria-label="Settings">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <!-- LEFT PANEL -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <span class="label-en">TODAY</span>
+                    <div class="date-display" id="date-today">--月--日(曜)</div>
+                </div>
+            </div>
+            <div class="content-grid">
+                <div class="schedule-column">
+                    <div id="schedule-today" style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1;"></div>
+                    <div class="dismissal-box">
+                        <span class="dismissal-label">下校時刻</span>
+                        <span class="dismissal-value" id="dismissal-today">--:--</span>
+                    </div>
+                </div>
+                <div class="notes-column">
+                    <div class="note-section">
+                        <div class="note-header">Homework</div>
+                        <ul class="note-list" id="homework-today"></ul>
+                    </div>
+                    <div class="note-section">
+                        <div class="note-header">Memo / Bring</div>
+                        <div class="note-list jp-text" id="memo-today"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL (Switchable) -->
+        <div class="panel">
+            
+            <!-- VIEW 1: Next Day (Default) -->
+            <div id="view-next-day" class="view-content active">
+                <div class="panel-header">
+                    <div style="text-align: right; width: 100%;">
+                        <span class="label-en" style="color:var(--text-secondary);">NEXT DAY</span>
+                        <div class="date-display" id="date-next" style="color:var(--text-secondary);">--月--日(曜)</div>
+                    </div>
+                </div>
+                <div class="content-grid">
+                    <div class="schedule-column">
+                        <div id="schedule-next" style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1;"></div>
+                        <div class="dismissal-box" style="border-color: var(--line); background: var(--bg-surface); box-shadow:none;">
+                            <span class="dismissal-label" style="color:var(--text-muted); background:transparent;">下校時刻</span>
+                            <span class="dismissal-value" id="dismissal-next">--:--</span>
+                        </div>
+                    </div>
+                    <div class="notes-column">
+                        <div class="note-section" style="border-style: dashed;">
+                            <div class="note-header">Homework</div>
+                            <ul class="note-list" id="homework-next"></ul>
+                        </div>
+                        <div class="note-section" style="border-style: dashed;">
+                            <div class="note-header">Memo / Bring</div>
+                            <div class="note-list jp-text" id="memo-next"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: Free Board -->
+            <div id="view-free-board" class="view-content">
+                <div class="fb-toolbar">
+                    <div class="mode-switch">
+                        <button class="mode-btn active" id="mode-text" onclick="setBoardMode('text')" title="文字入力モード">
+                            <svg viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+                             入力
+                        </button>
+                        <button class="mode-btn" id="mode-pen" onclick="setBoardMode('pen')" title="ペン描画モード">
+                            <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path></svg>
+                             ペン
+                        </button>
+                    </div>
+
+                    <div class="sep"></div>
+
+                    <div class="fb-tool-group active" id="text-tools">
+                        <button class="fb-btn" onclick="execCmd('bold')" title="太字"><svg viewBox="0 0 24 24"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg></button>
+                        <button class="fb-btn" onclick="execCmd('insertUnorderedList')" title="リスト"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></button>
+                    </div>
+
+                    <div class="fb-tool-group" id="pen-tools" style="display:none;">
+                        <button class="fb-btn active-tool" id="tool-freehand" onclick="setPenTool('freehand')" title="自由線">
+                            <svg viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+                        </button>
+                        <button class="fb-btn" id="tool-line" onclick="setPenTool('line')" title="直線">
+                            <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"></line></svg>
+                        </button>
+                        <button class="fb-btn" id="tool-circle" onclick="setPenTool('circle')" title="丸囲み">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle></svg>
+                        </button>
+                        <button class="fb-btn" id="tool-rect" onclick="setPenTool('rect')" title="四角囲み">
+                            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+                        </button>
+                        <button class="fb-btn" id="tool-eraser" onclick="setPenTool('eraser')" title="消しゴム">
+                             <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16C2 15 2 13 3 12L13 2L22 11L20 20Z"></path><path d="M17 17L7 7"></path></svg>
+                        </button>
+                        <div class="sep"></div>
+                        <input type="range" min="1" max="20" value="3" class="pen-size-slider" id="pen-size" title="太さ調整">
+                    </div>
+
+                    <div class="sep"></div>
+
+                    <div class="fb-color-btn selected" style="background:#ffffff;" onclick="setBoardColor('#ffffff', this)" title="白"></div>
+                    <div class="fb-color-btn" style="background:#fde047;" onclick="setBoardColor('#fde047', this)" title="黄"></div>
+                    <div class="fb-color-btn" style="background:#38bdf8;" onclick="setBoardColor('#38bdf8', this)" title="青"></div>
+                    <div class="fb-color-btn" style="background:#ff5252;" onclick="setBoardColor('#ff5252', this)" title="赤"></div>
+
+                    <div style="margin-left:auto;">
+                        <button class="fb-btn" onclick="clearFreeBoard()" style="border-color:var(--danger); color:var(--danger); width:auto; padding:0 10px; font-size:0.9rem;" title="すべて消去">
+                            <svg viewBox="0 0 24 24" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            消去
+                        </button>
+                    </div>
+                </div>
+
+                <div class="fb-container" id="fb-container">
+                    <div id="free-board-editor" class="fb-editor" contenteditable="true"></div>
+                    <canvas id="fb-canvas" class="fb-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- VIEW 3: Timeline (Ambient) -->
+            <div id="view-timeline" class="view-content">
+                <div class="tl-container">
+                    <div class="tl-message">Current Progress</div>
+                    <div class="tl-progress-track">
+                        <div class="tl-progress-fill" id="tl-fill"></div>
+                    </div>
+                    <div class="tl-labels">
+                        <span class="tl-start-time" id="tl-start">08:00</span>
+                        <span class="tl-end-time" id="tl-end">--:--</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="toast">保存しました</div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="modal-overlay">
+        <div id="settings-modal">
+            
+            <!-- List Editor Overlay -->
+            <div id="list-editor-view" class="list-editor-overlay">
+                <div style="display:flex; justify-content:space-between; margin-bottom:1rem; border-bottom:1px solid var(--line); padding-bottom:1rem;">
+                    <h3 id="list-editor-title" style="color:var(--accent-primary);">リスト編集</h3>
+                    <button class="btn-primary" onclick="closeListEditor()" style="width: auto;">完了して戻る</button>
+                </div>
+                <div style="flex-grow:1; overflow-y:auto;">
+                    <div style="margin-bottom: 1.5rem; display: flex; gap: 10px;">
+                        <input type="text" id="new-item-input" placeholder="新しい項目名...">
+                        <button class="btn-primary" id="add-new-item-btn" style="width: auto; padding: 0 2rem;">追加</button>
+                    </div>
+                    <div id="list-editor-items"></div>
+                </div>
+            </div>
+
+            <div class="modal-header">
+                <div class="modal-title">SETTINGS</div>
+                <button class="close-btn" id="close-modal" aria-label="Close Modal"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+            
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="tab-daily">毎日編集</button>
+                <button class="tab-btn" data-tab="tab-message">メッセージ・日課</button>
+                <button class="tab-btn" data-tab="tab-master">基本時間割</button>
+                <button class="tab-btn" data-tab="tab-holiday">休日</button>
+                <button class="tab-btn" data-tab="tab-display">表示</button>
+                <button class="tab-btn" data-tab="tab-data">データ</button>
+            </div>
+
+            <!-- Tab: Daily -->
+            <div id="tab-daily" class="tab-content active">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 1rem;">
+                    <div class="radio-group" id="date-radio-group">
+                        <label class="radio-label"><input type="radio" name="edit-target" value="0" checked>今日</label>
+                        <label class="radio-label"><input type="radio" name="edit-target" value="1">次回</label>
+                        <label class="radio-label"><input type="radio" name="edit-target" value="2">次々回</label>
+                    </div>
+                    <span id="edit-date-display" style="color:var(--accent-primary); font-weight:800; font-size:1.5rem;">--月--日</span>
+                </div>
+
+                <div class="editor-grid">
+                    <div class="editor-col">
+                        <div>
+                            <div style="display:flex; justify-content:space-between;">
+                                <span class="form-label">時間割</span>
+                                <button type="button" class="edit-link" onclick="openListEditor('subjects')">科目編集</button>
+                            </div>
+                            <div class="schedule-input-container" id="daily-schedule-inputs" style="display:flex; gap:1rem;"></div>
+                        </div>
+                        <div>
+                            <span class="form-label">下校時刻</span>
+                            <input type="time" id="daily-dismissal" style="font-size:1.5rem; text-align:center;">
+                        </div>
+                    </div>
+
+                    <div class="editor-col">
+                        <div>
+                            <div style="display:flex; justify-content:space-between;">
+                                <span class="form-label">宿題</span>
+                                <button type="button" class="edit-link" onclick="openListEditor('homework')">種別編集</button>
+                            </div>
+                            <div id="daily-homework-container" style="max-height: 250px; overflow-y: auto; background:var(--bg-surface); padding:5px; border-radius:var(--radius-sm); border:1px solid var(--line);"></div>
+                            <button type="button" id="add-hw-btn" class="btn-add" style="margin-top:5px;">+ 宿題追加</button>
+                        </div>
+
+                        <div style="flex-grow:1; display:flex; flex-direction:column;">
+                            <span class="form-label">連絡事項 (Memo)</span>
+                            <textarea id="daily-memo" style="flex-grow:1; resize:none; font-size:1.2rem;"></textarea>
+                        </div>
+                        
+                        <button class="btn-primary" id="save-daily">保存しました (Auto-Saved)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Message (Updated) -->
+            <div id="tab-message" class="tab-content">
+                <div style="display:grid; grid-template-columns: 300px 1fr; gap:1.5rem; height:100%;">
+                    
+                    <div style="display:flex; flex-direction:column; gap:1.5rem; border-right:1px solid var(--line); padding-right:1.5rem;">
+                        <div>
+                            <span class="form-label" style="color:var(--accent-primary);">曜日ごとのセット割当</span>
+                            <div id="weekly-set-assign" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+                        </div>
+                        <div style="flex-grow:1; display:flex; flex-direction:column;">
+                            <span class="form-label">メッセージセット一覧</span>
+                            <button class="btn-add" id="create-set-btn" style="margin:5px 0 10px 0;">+ 新規セット作成</button>
+                            <div id="message-sets-list" style="flex-grow:1; overflow-y:auto; border:1px solid var(--line); border-radius:var(--radius-sm); padding:5px;"></div>
+                        </div>
+                    </div>
+
+                    <div id="set-editor-area" style="display:none; flex-direction:column; gap:1rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:10px;">
+                            <input type="text" id="current-set-name" style="font-size:1.2rem; font-weight:bold; width:300px;">
+                            <div style="display:flex; gap:10px;">
+                                <button class="btn-sm" onclick="saveCurrentSetName()">名前保存</button>
+                                <button class="btn-sm" onclick="deleteCurrentSet()" style="border-color:var(--danger); color:var(--danger);">セット削除</button>
+                            </div>
+                        </div>
+
+                        <!-- Loop Playback Section Removed based on request -->
+
+                        <div style="display:flex; flex-direction:column; flex-grow:1; overflow:hidden;">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:5px;">
+                                <span class="form-label" style="color:var(--warning);">時間指定・期間表示 (割り込み)</span>
+                                
+                                <!-- TEMPLATE FEATURE UI -->
+                                <div style="display:flex; gap:5px; align-items:center;">
+                                    <select id="template-select" style="width:150px; font-size:0.8rem; padding:0.4rem;">
+                                        <option value="">テンプレートを選択...</option>
+                                    </select>
+                                    <button class="btn-sm" onclick="loadSchedTemplate()" style="white-space:nowrap;">読込</button>
+                                    <button class="btn-sm" onclick="saveSchedTemplate()" style="white-space:nowrap;">保存</button>
+                                    <button class="btn-sm" onclick="deleteSchedTemplate()" style="white-space:nowrap; border-color:var(--danger); color:var(--danger);">削除</button>
+                                </div>
+                            </div>
+
+                            <div style="background:var(--bg-surface); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--line); margin-bottom:10px;">
+                                <div style="display:flex; gap:5px; align-items:center; margin-bottom:5px;">
+                                    <input type="time" id="sched-start" style="width:80px;">
+                                    <span>~</span>
+                                    <input type="time" id="sched-end" style="width:80px;">
+                                    <span style="font-size:0.8rem; color:var(--text-muted); margin-left:auto;">※開始時刻になると表示されます</span>
+                                </div>
+                                <input type="text" id="sched-text" placeholder="内容（必須）" style="margin-bottom:5px;">
+                                <div style="display:flex; gap:5px;">
+                                    <select id="sched-sound" style="flex:1;">
+                                        <option value="none">音なし</option>
+                                        <option value="chime">🔔 チャイム</option>
+                                        <option value="notify">🎵 通知</option>
+                                        <option value="sparkle">✨ きらめき</option>
+                                        <option value="alarm">⚠️ アラーム</option>
+                                        <option value="gong">🔘 ポーン</option>
+                                    </select>
+                                    <button class="btn-sm" type="button" onclick="previewSchedSound()" style="height:38px;">視聴</button>
+                                </div>
+                                <div style="display:flex; gap:5px; margin-top:5px;">
+                                    <select id="sched-color" style="flex:1;">
+                                        <option value="yellow">🟨 黄</option>
+                                        <option value="red">🟥 赤</option>
+                                        <option value="blue">🟦 青</option>
+                                        <option value="white">⬜ 白</option>
+                                    </select>
+                                    
+                                    <!-- Dynamic Action Button (Add / Update) -->
+                                    <div style="display:flex; gap:5px; flex:0 0 auto;">
+                                        <button class="btn-primary" id="btn-sched-action" onclick="handleSchedAction()" style="width:80px;">追加</button>
+                                        <button class="btn-primary btn-cancel" id="btn-sched-cancel" onclick="cancelSchedEdit()" style="width:60px; display:none;">中止</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="sched-msg-list" style="flex-grow:1; overflow-y:auto; border:1px solid var(--line); border-radius:var(--radius-sm); padding:5px;"></div>
+                        </div>
+                    </div>
+                    <div id="no-set-selected" style="display:flex; align-items:center; justify-content:center; color:var(--text-muted);">
+                        左側のリストからセットを選択するか、新規作成してください。
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Master -->
+            <div id="tab-master" class="tab-content">
+                <div><span class="form-label">曜日選択</span><select id="master-day-select" style="margin-bottom:1rem; width:200px;"><option value="1">月曜日</option><option value="2">火曜日</option><option value="3">水曜日</option><option value="4">木曜日</option><option value="5">金曜日</option></select></div>
+                <div class="schedule-input-container" id="master-schedule-inputs" style="display:flex; gap:1rem; margin-bottom:1rem;"></div>
+                <div><span class="form-label">基本下校時刻</span><input type="time" id="master-dismissal" style="width:200px;"></div>
+                <button class="btn-primary" id="save-master" style="margin-top:2rem;">マスター保存</button>
+            </div>
+            
+            <!-- Tab: Holiday -->
+            <div id="tab-holiday" class="tab-content">
+                <div style="background:var(--bg-surface); padding:1rem; border-radius:var(--radius-sm); display:flex; gap:10px; align-items:center;">
+                    <span>期間:</span><input type="date" id="holiday-start"><span>〜</span><input type="date" id="holiday-end"><button class="btn-primary" id="add-holiday-btn" style="width:auto; margin-left:auto;">休日登録</button>
+                </div>
+                <div style="color:var(--text-muted); font-size:0.8rem; margin-top:4px;">※終了日を空欄にすると1日のみ登録されます。</div>
+                <ul id="holiday-list" style="margin-top:1rem;"></ul>
+            </div>
+            
+            <!-- Tab: Display -->
+            <div id="tab-display" class="tab-content">
+                <div style="display:flex; flex-direction:column; gap:2rem; max-width:600px; margin:0 auto;">
+                    <h3 style="color:var(--accent-primary); border-bottom:1px solid var(--line); padding-bottom:10px;">表示設定</h3>
+                    
+                    <div>
+                        <span class="form-label">タイムライン開始時刻 (Start Time):</span>
+                        <input type="time" id="config-timeline-start" style="font-size:1.2rem; width:150px; text-align:center;">
+                    </div>
+
+                    <div style="border-top:1px dashed var(--line); margin-top:10px; padding-top:20px;">
+                        <span class="form-label">時間割（Schedule）文字サイズ: <span id="label-scale-sched">100%</span></span>
+                        <input type="range" id="scale-sched" min="0.8" max="1.5" step="0.05" value="1.0" style="width:100%; accent-color:var(--accent-primary);">
+                    </div>
+
+                    <div>
+                        <span class="form-label">宿題（Homework）文字サイズ: <span id="label-scale-hw">100%</span></span>
+                        <input type="range" id="scale-hw" min="0.8" max="1.5" step="0.05" value="1.0" style="width:100%; accent-color:var(--accent-primary);">
+                    </div>
+                    <div>
+                        <span class="form-label">連絡事項（Memo）文字サイズ: <span id="label-scale-memo">100%</span></span>
+                        <input type="range" id="scale-memo" min="0.8" max="1.5" step="0.05" value="1.0" style="width:100%; accent-color:var(--accent-primary);">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Data -->
+            <div id="tab-data" class="tab-content">
+                <div style="text-align:center; padding:3rem;"><p style="margin-bottom:2rem; color:var(--text-secondary);">データの保存・復元</p><div style="display:flex; gap:20px; justify-content:center;"><button class="btn-primary" id="export-btn" style="width:200px;">書き出し (.json)</button><button class="btn-primary" onclick="document.getElementById('file-input').click()" style="background:transparent; border:1px solid var(--accent-primary); color:var(--accent-primary); width:200px;">読み込み</button><input type="file" id="file-input" accept=".json" style="display:none;"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================
+           1. Core Config & State
+           ========================================= */
+        const DEFAULT_SUBJECTS = ["国", "算", "理", "社", "外", "図", "音", "家", "体", "書", "道", "学活", "総", "ク", "委", "代", "無し", "その他"];
+        const DEFAULT_HOMEWORK_TYPES = [
+            { name: "漢ド", count: 10 }, { name: "計ド", count: 10 }, { name: "算学", count: 8 }, { name: "国学", count: 8 }, 
+            { name: "象ノート", count: 8 }, { name: "算プリ", count: 5 }, { name: "漢ミニ直し", count: 4 }, { name: "社プリ", count: 3 }, 
+            { name: "社プリ直し", count: 3 }, { name: "理プリ", count: 3 }, { name: "日記", count: 2 }, { name: "その他", count: 0 }
+        ];
+        const PAGE_REQUIRED_TYPES = ["漢ド", "計ド", "算学", "国学"];
+        const NATIONAL_HOLIDAYS = ["2025-01-01", "2025-01-13", "2025-02-11", "2025-02-23", "2025-02-24", "2025-03-20", "2025-04-29", "2025-05-03", "2025-05-04", "2025-05-05", "2025-05-06", "2025-07-21", "2025-08-11", "2025-09-15", "2025-09-23", "2025-10-13", "2025-11-03", "2025-11-23", "2025-11-24"];
+        
+        // Main Application State
+        let appState = {
+            layoutMode: 'dual', 
+            customHolidays: [],
+            masterSchedule: { "1": ["国", "算", "理", "社", "学活", "無し"], "2": ["国", "算", "図", "図", "体", "国"], "3": ["道", "算", "国", "社", "音", "無し"], "4": ["国", "算", "理", "体", "外", "書"], "5": ["国", "算", "総", "総", "学活", "無し"] },
+            masterDismissal: { "1": "14:30", "2": "15:30", "3": "13:30", "4": "15:30", "5": "14:30" },
+            dailyLogs: {},
+            homeworkTypes: JSON.parse(JSON.stringify(DEFAULT_HOMEWORK_TYPES)),
+            subjects: [...DEFAULT_SUBJECTS],
+            // loopMessages removed from default structure as per request, logic handles missing field
+            messageSets: { "default": { id: "default", name: "通常日課", loopMessages: [], scheduledMessages: [] } },
+            weeklySetAssign: { "1": "default", "2": "default", "3": "default", "4": "default", "5": "default" },
+            freeBoardContent: "", 
+            freeBoardCanvas: null,
+            scheduledTemplates: [], // New: Store templates here
+            config: {
+                fontScaleHw: 1.0,
+                fontScaleMemo: 1.0,
+                fontScaleSched: 1.0,
+                timelineStart: "08:00"
+            }
+        };
+
+        // Runtime Variables
+        let calculatedDates = [];
+        let currentTickerIndex = 0;
+        let autoSaveTimer = null;
+        let lastEditedDateIndex = 0; 
+        let lastAlertTime = ""; 
+        let isUrgentDisplay = false;
+        let currentEditingSetId = null;
+        let fbAutoSaveTimer = null;
+        let editingSchedIndex = null; // New: Track which message is being edited
+
+        /* =========================================
+           2. Sound Logic
+           ========================================= */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        const playSound = (type) => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            switch (type) {
+                case 'chime': playSchoolChime(); break;
+                case 'notify': playNotificationSound(); break;
+                case 'sparkle': playSparkle(); break;
+                case 'alarm': playAlarm(); break;
+                case 'gong': playGong(); break;
+            }
+        };
+
+        const playTone = (freq, start, dur, type = "sine", vol = 0.2) => {
+            const osc = audioCtx.createOscillator(); 
+            const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.value = freq; 
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(start); gain.gain.setValueAtTime(vol, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur); 
+            osc.stop(start + dur);
+        };
+
+        const playSchoolChime = () => {
+            const now = audioCtx.currentTime;
+            playTone(698, now, 0.6); playTone(440, now+0.7, 0.6); playTone(392, now+1.4, 0.6); playTone(261, now+2.1, 1.2);
+            playTone(261, now+3.5, 0.6); playTone(392, now+4.2, 0.6); playTone(440, now+4.9, 0.6); playTone(698, now+5.6, 1.2);
+        };
+        const playNotificationSound = () => { const now = audioCtx.currentTime; playTone(880, now, 0.1); playTone(1760, now+0.1, 0.4); };
+        const playSparkle = () => { const now = audioCtx.currentTime; [523,659,783,1046].forEach((f,i)=>playTone(f,now+i*0.08,0.3,"sine",0.1)); };
+        const playAlarm = () => { const now = audioCtx.currentTime; for(let i=0;i<3;i++) playTone(880, now+i*0.2, 0.1, "square", 0.1); };
+        const playGong = () => { const now = audioCtx.currentTime; playTone(330,now,2.0,"sine",0.3); playTone(165,now,2.5,"triangle",0.2); };
+        window.previewSchedSound = () => { const type = document.getElementById('sched-sound').value; if(type !== 'none') playSound(type); };
+
+        /* =========================================
+           3. Core Business Logic (Dates/Data)
+           ========================================= */
+        const formatDateKey = (date) => `${date.getFullYear()}-${('0'+(date.getMonth()+1)).slice(-2)}-${('0'+date.getDate()).slice(-2)}`;
+        const formatDisplayDate = (d) => `${d.getMonth()+1}月${d.getDate()}日(${["日","月","火","水","木","金","土"][d.getDay()]})`;
+        
+        const applyConfig = () => {
+            if(!appState.config) appState.config = { fontScaleHw: 1.0, fontScaleMemo: 1.0, fontScaleSched: 1.0, timelineStart: "08:00" };
+            if(!appState.config.timelineStart) appState.config.timelineStart = "08:00";
+
+            document.documentElement.style.setProperty('--scale-sched', appState.config.fontScaleSched);
+            document.documentElement.style.setProperty('--scale-hw', appState.config.fontScaleHw);
+            document.documentElement.style.setProperty('--scale-memo', appState.config.fontScaleMemo);
+            
+            document.getElementById('scale-sched').value = appState.config.fontScaleSched;
+            document.getElementById('scale-hw').value = appState.config.fontScaleHw;
+            document.getElementById('scale-memo').value = appState.config.fontScaleMemo;
+            document.getElementById('config-timeline-start').value = appState.config.timelineStart;
+            
+            document.getElementById('label-scale-sched').textContent = Math.round(appState.config.fontScaleSched * 100) + "%";
+            document.getElementById('label-scale-hw').textContent = Math.round(appState.config.fontScaleHw * 100) + "%";
+            document.getElementById('label-scale-memo').textContent = Math.round(appState.config.fontScaleMemo * 100) + "%";
+        };
+
+        const loadData = () => {
+            const stored = localStorage.getItem('classDashboardPro_v24');
+            if (stored) {
+                try {
+                    const loaded = JSON.parse(stored);
+                    appState = { ...appState, ...loaded };
+                    if (!appState.messageSets || Object.keys(appState.messageSets).length === 0) {
+                        appState.messageSets = { "default": { id: "default", name: "通常日課", loopMessages: [], scheduledMessages: [] } };
+                    }
+                    // Ensure templates array exists (migration)
+                    if (!appState.scheduledTemplates) appState.scheduledTemplates = [];
+                } catch(e) { console.error("Data load error", e); }
+            }
+            applyConfig();
+            appState.layoutMode = 'dual'; 
+            applyLayoutMode();
+            document.getElementById('free-board-editor').innerHTML = appState.freeBoardContent || "";
+        };
+
+        const saveData = () => { localStorage.setItem('classDashboardPro_v24', JSON.stringify(appState)); };
+        const showToast = (msg, type = "normal") => {
+            const x = document.getElementById("toast"); 
+            x.textContent = msg; 
+            x.className = "show";
+            if (type === "error") x.classList.add("error");
+            setTimeout(() => { x.className = ""; }, 3000);
+        };
+
+        const calculateSchoolDates = () => {
+            calculatedDates = []; let checkDate = new Date(); calculatedDates.push(new Date(checkDate)); checkDate.setDate(checkDate.getDate() + 1);
+            while (calculatedDates.length < 3) {
+                const dateStr = formatDateKey(checkDate); const dayOfWeek = checkDate.getDay();
+                if (!(dayOfWeek === 0 || dayOfWeek === 6 || NATIONAL_HOLIDAYS.includes(dateStr) || appState.customHolidays.includes(dateStr))) {
+                    calculatedDates.push(new Date(checkDate));
+                }
+                checkDate.setDate(checkDate.getDate() + 1); if(calculatedDates.length < 3 && checkDate.getFullYear()>2026) break;
+            }
+        };
+
+        const getDataForDate = (dateObj) => {
+            const key = formatDateKey(dateObj); const dayOfWeek = dateObj.getDay();
+            if (appState.dailyLogs[key]) return appState.dailyLogs[key];
+            return {
+                schedule: (appState.masterSchedule[dayOfWeek] || Array(6).fill("無し")).map(s => ({ val: s, custom: "" })),
+                homework: [], memo: "", dismissal: appState.masterDismissal[dayOfWeek] || ""
+            };
+        };
+
+        /* =========================================
+           4. Free Board & Canvas Logic
+           ========================================= */
+        const fbEditor = document.getElementById('free-board-editor');
+        const fbCanvas = document.getElementById('fb-canvas');
+        let fbCtx = fbCanvas.getContext('2d');
+        let isPenMode = false;
+        let currentPenColor = '#ffffff';
+        let currentPenTool = 'freehand';
+        let isDrawing = false;
+        let drawStartX = 0; let drawStartY = 0;
+        let canvasSnapshot = null;
+
+        window.switchLayout = (mode) => {
+            appState.layoutMode = mode;
+            saveData();
+            applyLayoutMode();
+            showToast(mode === 'dual' ? "2画面モード" : mode === 'timeline' ? "タイムライン" : "フリーボード");
+        };
+
+        const applyLayoutMode = () => {
+            const dualBtn = document.getElementById('layout-dual');
+            const freeBtn = document.getElementById('layout-free');
+            const timeBtn = document.getElementById('layout-timeline');
+            
+            const viewNext = document.getElementById('view-next-day');
+            const viewFree = document.getElementById('view-free-board');
+            const viewTimeline = document.getElementById('view-timeline');
+
+            [dualBtn, freeBtn, timeBtn].forEach(b => b.classList.remove('active'));
+            [viewNext, viewFree, viewTimeline].forEach(v => v.classList.remove('active'));
+
+            if (appState.layoutMode === 'free') {
+                freeBtn.classList.add('active');
+                viewFree.classList.add('active');
+                initCanvas();
+            } else if (appState.layoutMode === 'timeline') {
+                timeBtn.classList.add('active');
+                viewTimeline.classList.add('active');
+                updateTimeline(); 
+            } else {
+                dualBtn.classList.add('active');
+                viewNext.classList.add('active');
+            }
+        };
+
+        window.toggleGentleMode = () => {
+            document.body.classList.toggle('mode-gentle');
+            const btn = document.getElementById('gentle-btn');
+            btn.classList.toggle('active-mode');
+            showToast(document.body.classList.contains('mode-gentle') ? "低コントラストモード" : "通常モード");
+        };
+
+        const initCanvas = () => {
+            const container = document.getElementById('fb-container');
+            setTimeout(() => {
+                fbCanvas.width = container.offsetWidth;
+                fbCanvas.height = container.offsetHeight;
+                if (appState.freeBoardCanvas) {
+                    const img = new Image();
+                    img.onload = () => fbCtx.drawImage(img, 0, 0);
+                    img.src = appState.freeBoardCanvas;
+                }
+            }, 50);
+        };
+        
+        window.addEventListener('resize', () => {
+            if (appState.layoutMode === 'free') {
+                 const temp = fbCanvas.toDataURL();
+                 fbCanvas.width = document.getElementById('fb-container').offsetWidth;
+                 fbCanvas.height = document.getElementById('fb-container').offsetHeight;
+                 const img = new Image();
+                 img.onload = () => fbCtx.drawImage(img, 0, 0);
+                 img.src = temp;
+            }
+        });
+
+        window.setBoardMode = (mode) => {
+            isPenMode = (mode === 'pen');
+            document.getElementById('mode-text').classList.toggle('active', !isPenMode);
+            document.getElementById('mode-pen').classList.toggle('active', isPenMode);
+            
+            document.getElementById('text-tools').style.display = isPenMode ? 'none' : 'flex';
+            document.getElementById('pen-tools').style.display = isPenMode ? 'flex' : 'none';
+            setTimeout(() => {
+                document.getElementById('text-tools').classList.toggle('active', !isPenMode);
+                document.getElementById('pen-tools').classList.toggle('active', isPenMode);
+            }, 10);
+
+            const container = document.getElementById('fb-container');
+            container.classList.toggle('pen-mode', isPenMode);
+            
+            if(isPenMode) {
+                fbCanvas.style.pointerEvents = 'auto';
+                fbEditor.style.pointerEvents = 'none';
+            } else {
+                fbCanvas.style.pointerEvents = 'none';
+                fbEditor.style.pointerEvents = 'auto';
+            }
+        };
+
+        window.setPenTool = (tool) => {
+            currentPenTool = tool;
+            document.querySelectorAll('#pen-tools .fb-btn').forEach(btn => btn.classList.remove('active-tool'));
+            document.getElementById(`tool-${tool}`).classList.add('active-tool');
+        };
+
+        window.setBoardColor = (color, btn) => {
+            if (isPenMode) {
+                currentPenColor = color;
+                if(currentPenTool === 'eraser') setPenTool('freehand');
+            } else {
+                execCmd('foreColor', color);
+            }
+            document.querySelectorAll('.fb-color-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        };
+
+        const getPointerPos = (e) => {
+            const rect = fbCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        };
+
+        const startDraw = (e) => {
+            if (!isPenMode) return;
+            e.preventDefault();
+            isDrawing = true;
+            const pos = getPointerPos(e);
+            drawStartX = pos.x; drawStartY = pos.y;
+            
+            fbCtx.lineWidth = document.getElementById('pen-size').value;
+            fbCtx.lineCap = 'round'; fbCtx.lineJoin = 'round';
+
+            if (currentPenTool === 'eraser') {
+                fbCtx.globalCompositeOperation = 'destination-out';
+                fbCtx.strokeStyle = 'rgba(0,0,0,1)';
+            } else {
+                fbCtx.globalCompositeOperation = 'source-over';
+                fbCtx.strokeStyle = currentPenColor;
+            }
+
+            if (currentPenTool === 'freehand' || currentPenTool === 'eraser') {
+                fbCtx.beginPath(); fbCtx.moveTo(drawStartX, drawStartY);
+            } else {
+                canvasSnapshot = fbCtx.getImageData(0, 0, fbCanvas.width, fbCanvas.height);
+            }
+        };
+
+        const moveDraw = (e) => {
+            if (!isDrawing || !isPenMode) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+
+            if (currentPenTool === 'freehand' || currentPenTool === 'eraser') {
+                fbCtx.lineTo(pos.x, pos.y); fbCtx.stroke();
+            } else if (currentPenTool === 'circle' || currentPenTool === 'rect' || currentPenTool === 'line') {
+                fbCtx.putImageData(canvasSnapshot, 0, 0);
+                fbCtx.beginPath();
+                
+                if (currentPenTool === 'line') {
+                    fbCtx.moveTo(drawStartX, drawStartY);
+                    fbCtx.lineTo(pos.x, pos.y);
+                } else {
+                    const w = pos.x - drawStartX; const h = pos.y - drawStartY;
+                    if (currentPenTool === 'rect') fbCtx.rect(drawStartX, drawStartY, w, h);
+                    else fbCtx.ellipse(drawStartX + w/2, drawStartY + h/2, Math.abs(w/2), Math.abs(h/2), 0, 0, 2 * Math.PI);
+                }
+                fbCtx.stroke();
+            }
+        };
+
+        const endDraw = () => {
+            if (!isDrawing) return;
+            isDrawing = false;
+            fbCtx.closePath();
+            appState.freeBoardCanvas = fbCanvas.toDataURL();
+            saveData();
+        };
+
+        fbCanvas.addEventListener('mousedown', startDraw); fbCanvas.addEventListener('mousemove', moveDraw);
+        fbCanvas.addEventListener('mouseup', endDraw); fbCanvas.addEventListener('mouseleave', endDraw);
+        fbCanvas.addEventListener('touchstart', startDraw, {passive: false}); fbCanvas.addEventListener('touchmove', moveDraw, {passive: false}); fbCanvas.addEventListener('touchend', endDraw);
+
+        window.execCmd = (cmd, val) => { document.execCommand(cmd, false, val); };
+        window.clearFreeBoard = () => { 
+            if(confirm("内容を全て消去しますか？")) { 
+                fbEditor.innerHTML = ""; fbCtx.clearRect(0,0, fbCanvas.width, fbCanvas.height);
+                appState.freeBoardContent = ""; appState.freeBoardCanvas = null;
+                saveData(); 
+            } 
+        };
+
+        fbEditor.addEventListener('input', () => {
+            clearTimeout(fbAutoSaveTimer);
+            fbAutoSaveTimer = setTimeout(() => { appState.freeBoardContent = fbEditor.innerHTML; saveData(); }, 1000);
+        });
+        
+        fbEditor.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let index in items) {
+                const item = items[index];
+                if (item.kind === 'file' && item.type.indexOf('image/') !== -1) {
+                    e.preventDefault();
+                    const blob = item.getAsFile(); const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+                            const maxDim = 800; let w = img.width; let h = img.height;
+                            if (w > h) { if (w > maxDim) { h *= maxDim / w; w = maxDim; } } else { if (h > maxDim) { w *= maxDim / h; h = maxDim; } }
+                            canvas.width = w; canvas.height = h; ctx.drawImage(img, 0, 0, w, h);
+                            const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                            document.execCommand('insertImage', false, resizedDataUrl);
+                            appState.freeBoardContent = fbEditor.innerHTML; saveData();
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            }
+        });
+
+        /* =========================================
+           5. Timeline Logic
+           ========================================= */
+        const updateTimeline = () => {
+            if (appState.layoutMode !== 'timeline') return;
+
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const startParts = appState.config.timelineStart.split(':');
+            const startMins = parseInt(startParts[0]) * 60 + parseInt(startParts[1]);
+
+            const todayData = getDataForDate(calculatedDates[0]);
+            let endMins = 15 * 60 + 30; // Default 15:30
+            if (todayData.dismissal && todayData.dismissal !== "--:--") {
+                const endParts = todayData.dismissal.split(':');
+                endMins = parseInt(endParts[0]) * 60 + parseInt(endParts[1]);
+            }
+
+            const totalDuration = endMins - startMins;
+            let elapsed = nowMins - startMins;
+            
+            if (elapsed < 0) elapsed = 0;
+            if (elapsed > totalDuration) elapsed = totalDuration;
+
+            const percent = totalDuration > 0 ? (elapsed / totalDuration) * 100 : 100;
+
+            document.getElementById('tl-start').textContent = appState.config.timelineStart;
+            document.getElementById('tl-end').textContent = todayData.dismissal || "--:--";
+            document.getElementById('tl-fill').style.width = `${percent}%`;
+        };
+
+        /* =========================================
+           6. Ticker & Scheduled Messages
+           ========================================= */
+        const getCurrentMessageSet = () => {
+            const today = new Date().getDay();
+            const setId = appState.weeklySetAssign[today];
+            return (setId && appState.messageSets[setId]) ? appState.messageSets[setId] : appState.messageSets["default"];
+        };
+
+        // Note: With Loop Playback feature removed, ticker primarily displays urgent scheduled messages or stays empty if no loop messages exist.
+        // The logic is preserved to handle cases where old data might still have loop messages or for future extensions.
+        const startTicker = () => {
+            if (isUrgentDisplay) return;
+            const container = document.getElementById('ticker-container');
+            const display = document.getElementById('ticker-display');
+            display.classList.remove('scrolling'); void display.offsetWidth;
+            
+            const currentSet = getCurrentMessageSet();
+            const loopMsgs = currentSet.loopMessages || [];
+            if (loopMsgs.length === 0) { display.textContent = ""; return; }
+            
+            currentTickerIndex = currentTickerIndex % loopMsgs.length;
+            display.textContent = loopMsgs[currentTickerIndex];
+            display.style.color = "var(--ticker-white)";
+            
+            const duration = (container.offsetWidth + display.offsetWidth) / 100; 
+            display.style.animationDuration = `${duration}s`;
+            display.classList.add('scrolling');
+            
+            display.onanimationiteration = () => {
+                if (isUrgentDisplay) return;
+                display.classList.remove('scrolling'); void display.offsetWidth;
+                currentTickerIndex = (currentTickerIndex + 1) % loopMsgs.length;
+                display.textContent = loopMsgs[currentTickerIndex];
+                const newDur = (container.offsetWidth + display.offsetWidth) / 100;
+                display.style.animationDuration = `${newDur}s`;
+                display.classList.add('scrolling');
+            };
+        };
+
+        const triggerUrgentMessage = (text, soundType, colorKey) => {
+            isUrgentDisplay = true;
+            const display = document.getElementById('ticker-display');
+            display.classList.remove('scrolling'); void display.offsetWidth;
+            
+            display.textContent = text;
+            
+            let colorVar = "var(--ticker-yellow)";
+            if (colorKey === 'blue') colorVar = "var(--ticker-blue)";
+            if (colorKey === 'red') colorVar = "var(--ticker-red)";
+            if (colorKey === 'white') colorVar = "var(--ticker-white)";
+            display.style.color = colorVar; 
+            
+            const duration = (document.getElementById('ticker-container').offsetWidth + display.offsetWidth) / 80;
+            display.style.animationDuration = `${duration}s`;
+            display.classList.add('scrolling');
+
+            display.onanimationiteration = () => {
+                display.classList.remove('scrolling'); void display.offsetWidth;
+                display.style.animationDuration = `${duration}s`;
+                display.classList.add('scrolling');
+            };
+        };
+
+        const updateClock = () => {
+            const now = new Date();
+            const timeStr = `${('0'+now.getHours()).slice(-2)}:${('0'+now.getMinutes()).slice(-2)}`;
+            document.getElementById('clock').textContent = timeStr;
+
+            updateTimeline();
+
+            const currentSet = getCurrentMessageSet();
+            const schedMsgs = currentSet.scheduledMessages || [];
+            const activeMsg = schedMsgs.find(item => item.start <= timeStr && timeStr < item.end);
+
+            if (activeMsg) {
+                if (lastAlertTime !== activeMsg.start + "_" + activeMsg.text) {
+                    if (activeMsg.sound && activeMsg.sound !== 'none') playSound(activeMsg.sound);
+                    lastAlertTime = activeMsg.start + "_" + activeMsg.text;
+                }
+                if (!isUrgentDisplay || document.getElementById('ticker-display').textContent.indexOf(activeMsg.text) === -1) {
+                    triggerUrgentMessage(activeMsg.text, null, activeMsg.color);
+                }
+            } else {
+                if (isUrgentDisplay) { isUrgentDisplay = false; lastAlertTime = ""; startTicker(); }
+            }
+        };
+
+        const renderMainView = () => {
+            calculateSchoolDates();
+            const todayObj = calculatedDates[0];
+            const todayData = getDataForDate(todayObj);
+            document.getElementById('date-today').textContent = formatDisplayDate(todayObj);
+            renderScheduleList('schedule-today', todayData.schedule);
+            document.getElementById('dismissal-today').textContent = todayData.dismissal || "--:--";
+            renderHomeworkList('homework-today', todayData.homework);
+            document.getElementById('memo-today').textContent = todayData.memo;
+
+            const nextObj = calculatedDates[1];
+            const nextData = getDataForDate(nextObj);
+            document.getElementById('date-next').textContent = formatDisplayDate(nextObj);
+            renderScheduleList('schedule-next', nextData.schedule);
+            document.getElementById('dismissal-next').textContent = nextData.dismissal || "--:--";
+            renderHomeworkList('homework-next', nextData.homework);
+            document.getElementById('memo-next').textContent = nextData.memo;
+            
+            updateTimeline();
+        };
+
+        const renderScheduleList = (id, data) => {
+            document.getElementById(id).innerHTML = data.map((item, i) => {
+                let display = item.val === "その他" ? item.custom : item.val; if (item.val === "無し") return ""; 
+                return `<div class="period-row"><div class="period-num">${i+1}</div><div class="period-subject">${display}</div></div>`;
+            }).join('');
+        };
+        const renderHomeworkList = (id, data) => {
+            const container = document.getElementById(id);
+            if(!data || data.length === 0) { container.innerHTML = "<li style='color:var(--text-muted); list-style:none;'>なし</li>"; return; }
+            container.innerHTML = data.map(item => {
+                let name = item.type === "その他" ? item.custom : item.type;
+                const fullText = `${name} ${item.page || ""}`.trim();
+                let sizeClass = fullText.length > 8 ? (fullText.length > 15 ? "hw-size-s" : "hw-size-m") : "hw-size-l";
+                return `<li><span class="hw-text ${sizeClass}">${fullText}</span></li>`;
+            }).join('');
+        };
+
+        /* =========================================
+           7. UI Controllers (Modals & Forms)
+           ========================================= */
+        const loadEditForm = () => {
+            const targetIndex = parseInt(Array.from(document.getElementsByName('edit-target')).find(r => r.checked).value);
+            lastEditedDateIndex = targetIndex;
+            const targetDate = calculatedDates[targetIndex];
+            const data = getDataForDate(targetDate);
+            document.getElementById('edit-date-display').textContent = formatDisplayDate(targetDate);
+            
+            const schedContainer = document.getElementById('daily-schedule-inputs'); schedContainer.innerHTML = "";
+            const col1 = document.createElement('div'); col1.className='sched-col'; const col2 = document.createElement('div'); col2.className='sched-col';
+            data.schedule.forEach((s, i) => {
+                let options = appState.subjects.map(sub => `<option value="${sub}" ${sub === s.val ? 'selected' : ''}>${sub}</option>`).join('');
+                const html = `<div class="form-row"><span class="period-num">${i+1}</span><select id="daily-sub-${i}" class="subject-select" onchange="toggleSubjectCustom(this)">${options}</select><input type="text" class="subject-input-custom" value="${s.custom || ''}" style="display:${s.val === 'その他' ? 'block' : 'none'}"></div>`;
+                if(i<3) col1.innerHTML += html; else col2.innerHTML += html;
+            });
+            schedContainer.append(col1, col2);
+
+            const hwContainer = document.getElementById('daily-homework-container'); hwContainer.innerHTML = "";
+            data.homework.forEach(hw => hwContainer.appendChild(createHomeworkRow(hw.type, hw.page, hw.custom)));
+            // FIX: Pass empty string instead of appState.homeworkTypes[0].name to show placeholder
+            if (data.homework.length === 0) hwContainer.appendChild(createHomeworkRow("", "", ""));
+
+            document.getElementById('daily-memo').value = data.memo;
+            document.getElementById('daily-dismissal').value = data.dismissal;
+            attachAutoSaveListeners();
+        };
+
+        const createHomeworkRow = (typeVal, pageVal, customVal) => {
+            // FIX: Add a default placeholder option "選択..."
+            let options = `<option value="" disabled ${!typeVal ? 'selected' : ''} style="display:none;">選択...</option>`;
+            options += appState.homeworkTypes.map(t => `<option value="${t.name}" ${t.name === typeVal ? 'selected' : ''}>${t.name}</option>`).join('');
+            
+            const div = document.createElement('div'); div.className = 'homework-row';
+            div.innerHTML = `<select class="hw-select" onchange="handleHwTypeChange(this)">${options}</select><input type="text" class="hw-custom" value="${customVal || ''}" style="display:${typeVal==='その他'?'block':'none'}" placeholder="詳細"><input type="text" class="hw-page" value="${pageVal || ''}" placeholder="P." onkeydown="handleHwPageEnter(event, this)"><button type="button" class="btn-sm" onclick="this.parentElement.remove(); triggerAutoSave();">×</button>`;
+            
+            if (!pageVal) setTimeout(() => { 
+                const select = div.querySelector('.hw-select');
+                handleHwTypeChange(select, false); 
+            }, 0);
+            return div;
+        };
+
+        window.handleHwTypeChange = (selectEl, autoFocus = true) => {
+            const row = selectEl.parentElement;
+            row.querySelector('.hw-custom').style.display = selectEl.value === "その他" ? "block" : "none";
+            const pageInput = row.querySelector('.hw-page');
+            
+            if (PAGE_REQUIRED_TYPES.includes(selectEl.value)) { 
+                if (!pageInput.value.includes("P.")) pageInput.value = "P."; 
+            } else { 
+                if (!pageInput.value) pageInput.value = ""; 
+            }
+            
+            triggerAutoSave();
+            
+            if (autoFocus) {
+                pageInput.focus();
+                const len = pageInput.value.length;
+                pageInput.setSelectionRange(len, len);
+            }
+        };
+
+        window.handleHwPageEnter = (e, el) => { 
+            if(e.key === 'Enter') { 
+                e.preventDefault(); 
+                const hwContainer = document.getElementById('daily-homework-container');
+                // FIX: Pass empty string to start with placeholder
+                const newRow = createHomeworkRow("", "", "");
+                hwContainer.appendChild(newRow);
+                attachAutoSaveListeners();
+                triggerAutoSave();
+                
+                setTimeout(() => {
+                    const newSelect = newRow.querySelector('.hw-select');
+                    if (newSelect) newSelect.focus();
+                }, 50);
+            }
+        };
+
+        const saveDailyData = (idx) => {
+            const targetIndex = idx !== null ? idx : parseInt(Array.from(document.getElementsByName('edit-target')).find(r => r.checked).value);
+            const targetDate = calculatedDates[targetIndex];
+            const newSched = []; for(let i=0; i<6; i++) newSched.push({ val: document.getElementById(`daily-sub-${i}`).value, custom: document.getElementById(`daily-sub-${i}`).nextElementSibling.value });
+            const newHw = []; document.querySelectorAll('#daily-homework-container .homework-row').forEach(row => newHw.push({ type: row.querySelector('select').value, custom: row.querySelector('.hw-custom').value, page: row.querySelector('.hw-page').value }));
+            appState.dailyLogs[formatDateKey(targetDate)] = { schedule: newSched, homework: newHw, memo: document.getElementById('daily-memo').value, dismissal: document.getElementById('daily-dismissal').value };
+            saveData(); renderMainView(); document.getElementById('save-daily').textContent = "保存しました"; document.getElementById('save-daily').className = "btn-primary btn-success";
+        };
+        const triggerAutoSave = () => { document.getElementById('save-daily').textContent = "保存中..."; document.getElementById('save-daily').className = "btn-primary btn-unsaved"; clearTimeout(autoSaveTimer); autoSaveTimer = setTimeout(() => saveDailyData(lastEditedDateIndex), 1500); };
+        const attachAutoSaveListeners = () => { document.getElementById('tab-daily').querySelectorAll('input, select, textarea').forEach(el => { el.oninput = triggerAutoSave; el.onchange = triggerAutoSave; }); };
+        window.toggleSubjectCustom = (el) => { el.nextElementSibling.style.display = el.value === "その他" ? "block" : "none"; };
+        document.getElementById('date-radio-group').addEventListener('change', () => { saveDailyData(lastEditedDateIndex); loadEditForm(); });
+        document.getElementById('save-daily').addEventListener('click', () => { clearTimeout(autoSaveTimer); saveDailyData(lastEditedDateIndex); });
+        // FIX: Pass empty string to start with placeholder
+        document.getElementById('add-hw-btn').addEventListener('click', () => { document.getElementById('daily-homework-container').appendChild(createHomeworkRow("", "", "")); attachAutoSaveListeners(); triggerAutoSave(); });
+
+        const renderMessageTab = () => {
+            const days = ["月", "火", "水", "木", "金"];
+            document.getElementById('weekly-set-assign').innerHTML = days.map((d, i) => {
+                const dayNum = i + 1; const currentSetId = appState.weeklySetAssign[dayNum]; const validSetId = appState.messageSets[currentSetId] ? currentSetId : "default";
+                const options = Object.values(appState.messageSets).map(set => `<option value="${set.id}" ${set.id === validSetId ? 'selected' : ''}>${set.name}</option>`).join('');
+                return `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-surface); padding:5px 10px; border-radius:var(--radius-sm); border:1px solid var(--line);"><span style="font-weight:bold; color:var(--text-secondary);">${d}曜日</span><select onchange="updateWeeklyAssign(${dayNum}, this.value)" style="width:150px; padding:2px;">${options}</select></div>`;
+            }).join('');
+            document.getElementById('message-sets-list').innerHTML = Object.values(appState.messageSets).map(set => `<div class="set-item ${set.id === currentEditingSetId ? 'selected' : ''}" onclick="selectSet('${set.id}')"><span style="font-weight:bold;">${set.name}</span></div>`).join('');
+            if (currentEditingSetId && appState.messageSets[currentEditingSetId]) { document.getElementById('no-set-selected').style.display = 'none'; document.getElementById('set-editor-area').style.display = 'flex'; renderSetEditor(); } else { document.getElementById('no-set-selected').style.display = 'flex'; document.getElementById('set-editor-area').style.display = 'none'; }
+        };
+        window.updateWeeklyAssign = (day, setId) => { appState.weeklySetAssign[day] = setId; saveData(); if (new Date().getDay() === day) { currentTickerIndex = 0; startTicker(); } showToast("割り当てを更新しました"); };
+        window.selectSet = (id) => { 
+            currentEditingSetId = id; 
+            cancelSchedEdit(); // Reset edit mode when switching sets
+            renderMessageTab(); 
+        };
+        document.getElementById('create-set-btn').addEventListener('click', () => { const newId = "set_" + Date.now(); appState.messageSets[newId] = { id: newId, name: "新しいセット", loopMessages: [], scheduledMessages: [] }; selectSet(newId); saveData(); showToast("新規セットを作成しました"); });
+        window.deleteCurrentSet = () => { if (currentEditingSetId === 'default') { alert("デフォルトセットは削除できません"); return; } if (confirm("このセットを削除しますか？")) { delete appState.messageSets[currentEditingSetId]; currentEditingSetId = null; saveData(); renderMessageTab(); showToast("セットを削除しました"); } };
+        window.saveCurrentSetName = () => { const name = document.getElementById('current-set-name').value; if (name) { appState.messageSets[currentEditingSetId].name = name; saveData(); renderMessageTab(); showToast("セット名を保存しました"); } };
+        
+        // --- NEW & UPDATED LOGIC for Scheduled Messages ---
+
+        const renderSetEditor = () => {
+            const set = appState.messageSets[currentEditingSetId]; 
+            document.getElementById('current-set-name').value = set.name;
+            
+            // Render Scheduled Messages
+            document.getElementById('sched-msg-list').innerHTML = set.scheduledMessages.sort((a,b) => a.start.localeCompare(b.start)).map((msg, i) => {
+                const isEditing = (i === editingSchedIndex);
+                const editClass = isEditing ? 'editing' : '';
+                return `
+                <div class="scheduled-msg-item ${editClass}">
+                    <span class="time-badge">${msg.start} ~ ${msg.end}</span>
+                    <span class="color-dot" style="background:${getColorCode(msg.color)}"></span>
+                    <span style="flex-grow:1; font-size:0.9rem;">${msg.text} <small style="color:var(--accent-primary);">(${getSoundLabel(msg.sound)})</small></span>
+                    <button class="btn-edit-sm" onclick="editSchedMsg(${i})" style="margin-right:5px;">編集</button>
+                    <button class="btn-sm" onclick="removeSchedMsg(${i})">削除</button>
+                </div>`;
+            }).join('');
+
+            // Render Templates Option
+            updateTemplateDropdown();
+        };
+
+        // --- Template Logic ---
+        const updateTemplateDropdown = () => {
+            const select = document.getElementById('template-select');
+            const templates = appState.scheduledTemplates || [];
+            select.innerHTML = '<option value="">テンプレートを選択...</option>' + 
+                templates.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
+        };
+
+        window.saveSchedTemplate = () => {
+            const start = document.getElementById('sched-start').value;
+            const end = document.getElementById('sched-end').value;
+            const text = document.getElementById('sched-text').value.trim();
+            const sound = document.getElementById('sched-sound').value;
+            const color = document.getElementById('sched-color').value;
+
+            if (!text) { showToast("テンプレート名として内容が使用されます。内容を入力してください。", "error"); return; }
+            
+            const name = prompt("テンプレート名を入力してください:", text);
+            if (name) {
+                if(!appState.scheduledTemplates) appState.scheduledTemplates = [];
+                appState.scheduledTemplates.push({ name, start, end, text, sound, color });
+                saveData();
+                updateTemplateDropdown();
+                showToast("テンプレートを保存しました");
+            }
+        };
+
+        window.loadSchedTemplate = () => {
+            const idx = document.getElementById('template-select').value;
+            if (idx === "") return;
+            const t = appState.scheduledTemplates[idx];
+            if (t) {
+                document.getElementById('sched-start').value = t.start;
+                document.getElementById('sched-end').value = t.end;
+                document.getElementById('sched-text').value = t.text;
+                document.getElementById('sched-sound').value = t.sound;
+                document.getElementById('sched-color').value = t.color;
+            }
+        };
+
+        window.deleteSchedTemplate = () => {
+            const idx = document.getElementById('template-select').value;
+            if (idx === "") return;
+            if(confirm("このテンプレートを削除しますか？")) {
+                appState.scheduledTemplates.splice(idx, 1);
+                saveData();
+                updateTemplateDropdown();
+                showToast("テンプレートを削除しました");
+            }
+        };
+
+        // --- Add / Update Logic ---
+        
+        window.handleSchedAction = () => {
+            if (editingSchedIndex !== null) {
+                updateSchedMsg();
+            } else {
+                addSchedMsg();
+            }
+        };
+
+        window.addSchedMsg = () => { 
+            const start = document.getElementById('sched-start').value; 
+            const end = document.getElementById('sched-end').value; 
+            const text = document.getElementById('sched-text').value.trim(); 
+            
+            if (start && end && text) { 
+                appState.messageSets[currentEditingSetId].scheduledMessages.push({ 
+                    start, end, text, 
+                    sound: document.getElementById('sched-sound').value, 
+                    color: document.getElementById('sched-color').value 
+                }); 
+                
+                // Clear inputs
+                document.getElementById('sched-text').value = ""; 
+                
+                saveData(); 
+                renderSetEditor(); 
+                showToast("予約を追加しました"); 
+            } else {
+                showToast("開始・終了時刻と内容を入力してください", "error");
+            }
+        };
+
+        window.editSchedMsg = (i) => {
+            editingSchedIndex = i;
+            const msg = appState.messageSets[currentEditingSetId].scheduledMessages[i];
+            
+            // Populate inputs
+            document.getElementById('sched-start').value = msg.start;
+            document.getElementById('sched-end').value = msg.end;
+            document.getElementById('sched-text').value = msg.text;
+            document.getElementById('sched-sound').value = msg.sound;
+            document.getElementById('sched-color').value = msg.color;
+
+            // Change UI state
+            const btnAction = document.getElementById('btn-sched-action');
+            btnAction.textContent = "更新";
+            btnAction.classList.add('btn-update');
+            btnAction.classList.remove('btn-primary');
+            
+            document.getElementById('btn-sched-cancel').style.display = 'block';
+            
+            // Re-render list to show highlight
+            renderSetEditor();
+        };
+
+        window.updateSchedMsg = () => {
+            if (editingSchedIndex === null) return;
+            
+            const start = document.getElementById('sched-start').value; 
+            const end = document.getElementById('sched-end').value; 
+            const text = document.getElementById('sched-text').value.trim();
+            
+            if (start && end && text) {
+                appState.messageSets[currentEditingSetId].scheduledMessages[editingSchedIndex] = {
+                    start, end, text,
+                    sound: document.getElementById('sched-sound').value,
+                    color: document.getElementById('sched-color').value
+                };
+                
+                saveData();
+                cancelSchedEdit(); // Reset UI
+                showToast("予約を更新しました");
+            } else {
+                showToast("開始・終了時刻と内容を入力してください", "error");
+            }
+        };
+
+        window.cancelSchedEdit = () => {
+            editingSchedIndex = null;
+            document.getElementById('sched-text').value = "";
+            
+            // Reset UI State
+            const btnAction = document.getElementById('btn-sched-action');
+            btnAction.textContent = "追加";
+            btnAction.classList.remove('btn-update');
+            btnAction.classList.add('btn-primary');
+            
+            document.getElementById('btn-sched-cancel').style.display = 'none';
+            renderSetEditor();
+        };
+
+        window.removeSchedMsg = (i) => { 
+            if (editingSchedIndex === i) cancelSchedEdit(); // If deleting the item currently being edited
+            appState.messageSets[currentEditingSetId].scheduledMessages.splice(i, 1); 
+            saveData(); 
+            renderSetEditor(); 
+        };
+        
+        const isCurrentSet = (id) => appState.weeklySetAssign[new Date().getDay()] === id;
+        const getColorCode = (k) => k === 'blue' ? 'var(--ticker-blue)' : k === 'red' ? 'var(--ticker-red)' : k === 'white' ? 'var(--ticker-white)' : 'var(--ticker-yellow)';
+        const getSoundLabel = (k) => k === 'none' ? '' : '♪';
+
+        // Master, Holiday, Export
+        let currentListType = null; window.openListEditor = (t) => { currentListType = t; document.getElementById('list-editor-view').style.display = 'flex'; renderListEditorItems(); }; window.closeListEditor = () => { document.getElementById('list-editor-view').style.display = 'none'; loadEditForm(); };
+        const renderListEditorItems = () => { document.getElementById('list-editor-items').innerHTML = (currentListType === 'subjects' ? appState.subjects : appState.homeworkTypes).map((item, i) => `<div class="list-editor-row"><span style="flex-grow:1;">${currentListType === 'subjects' ? item : item.name}</span><button class="btn-sm" onclick="deleteListItem(${i})">削除</button></div>`).join(''); };
+        document.getElementById('add-new-item-btn').addEventListener('click', () => { const v = document.getElementById('new-item-input').value.trim(); if(v) { if(currentListType==='subjects') appState.subjects.push(v); else appState.homeworkTypes.push({name:v, count:0}); document.getElementById('new-item-input').value=""; saveData(); renderListEditorItems(); }});
+        window.deleteListItem = (i) => { if(currentListType==='subjects') appState.subjects.splice(i,1); else appState.homeworkTypes.splice(i,1); saveData(); renderListEditorItems(); };
+        
+        const renderMasterForm = () => { const d = document.getElementById('master-day-select').value; document.getElementById('master-schedule-inputs').innerHTML = (appState.masterSchedule[d]||Array(6).fill("無し")).map((s,i)=>`<div class="form-row"><span class="period-num">${i+1}</span><select id="master-sub-${i}" class="subject-select">${appState.subjects.map(sub=>`<option value="${sub}" ${sub===s?'selected':''}>${sub}</option>`).join('')}</select></div>`).reduce((acc,curr,i)=>{ if(i%3===0) acc.push(`<div class="sched-col">`); acc[acc.length-1]+=curr; if(i%3===2) acc[acc.length-1]+=`</div>`; return acc;},[]).join(''); document.getElementById('master-dismissal').value = appState.masterDismissal[d]||""; };
+        document.getElementById('master-day-select').addEventListener('change', renderMasterForm); document.getElementById('save-master').addEventListener('click', ()=>{ const d=document.getElementById('master-day-select').value; appState.masterSchedule[d] = Array.from({length:6},(_,i)=>document.getElementById(`master-sub-${i}`).value); appState.masterDismissal[d] = document.getElementById('master-dismissal').value; saveData(); showToast("マスター設定を保存しました"); });
+        const renderHolidayList = () => { document.getElementById('holiday-list').innerHTML = appState.customHolidays.sort().map(d => `<li style="padding:10px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between;"><span>${d}</span> <button class="btn-sm" onclick="removeHoliday('${d}')">削除</button></li>`).join(''); };
+        window.removeHoliday = (d) => { appState.customHolidays = appState.customHolidays.filter(h => h !== d); saveData(); renderHolidayList(); renderMainView(); };
+        
+        document.getElementById('add-holiday-btn').addEventListener('click', () => { 
+            const s = document.getElementById('holiday-start').value; 
+            const e = document.getElementById('holiday-end').value; 
+            if(s) { 
+                const sParts = s.split('-');
+                const cur = new Date(sParts[0], sParts[1]-1, sParts[2]);
+                const end = e ? (() => { const eParts = e.split('-'); return new Date(eParts[0], eParts[1]-1, eParts[2]); })() : new Date(cur);
+                while(cur <= end) { 
+                    const ds = formatDateKey(cur); 
+                    if(!appState.customHolidays.includes(ds)) appState.customHolidays.push(ds); 
+                    cur.setDate(cur.getDate()+1); 
+                } 
+                saveData(); renderHolidayList(); renderMainView(); showToast("休日を追加しました"); 
+                document.getElementById('holiday-start').value = "";
+                document.getElementById('holiday-end').value = "";
+            }
+        });
+
+        // Config Listeners
+        document.getElementById('config-timeline-start').addEventListener('input', (e) => {
+            appState.config.timelineStart = e.target.value;
+            saveData();
+            updateTimeline();
+        });
+        document.getElementById('scale-sched').addEventListener('input', (e) => {
+            appState.config.fontScaleSched = parseFloat(e.target.value);
+            saveData(); applyConfig();
+        });
+        document.getElementById('scale-hw').addEventListener('input', (e) => {
+            appState.config.fontScaleHw = parseFloat(e.target.value);
+            saveData(); applyConfig();
+        });
+        document.getElementById('scale-memo').addEventListener('input', (e) => {
+            appState.config.fontScaleMemo = parseFloat(e.target.value);
+            saveData(); applyConfig();
+        });
+
+        document.getElementById('export-btn').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' })); a.download = `backup_v19_${new Date().toISOString().slice(0,10)}.json`; a.click(); showToast("ファイルに書き出しました"); });
+        document.getElementById('file-input').addEventListener('change', (e) => { if(e.target.files[0]) { const r = new FileReader(); r.onload = (ev) => { try { localStorage.setItem('classDashboardPro_v24', JSON.stringify(JSON.parse(ev.target.result))); location.reload(); } catch { alert('Error'); }}; r.readAsText(e.target.files[0]); }});
+
+        const modal = document.getElementById('modal-overlay');
+        document.getElementById('settings-btn').addEventListener('click', () => { loadEditForm(); renderMasterForm(); renderHolidayList(); renderMessageTab(); modal.style.display = 'block'; if (audioCtx.state === 'suspended') audioCtx.resume(); });
+        document.getElementById('close-modal').addEventListener('click', () => modal.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(btn => { btn.addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active'); }); });
+
+        window.onload = () => { loadData(); renderMainView(); updateClock(); startTicker(); setInterval(updateClock, 1000); setInterval(renderMainView, 60000); };
+    </script>
+</body>
+</html>
